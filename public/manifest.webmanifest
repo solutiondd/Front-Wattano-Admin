@@ -1,6 +1,6 @@
 {
-  "name": "CKKAdmin",
-  "short_name": "CKKAdmin",
+  "name": "WattanoAdmin",
+  "short_name": "WattanoAdmin",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -9,12 +9,12 @@
     {
       "src": "/icon-192x192.svg",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/svg+xml"
     },
     {
       "src": "/icon-512x512.svg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/svg+xml"
     }
   ]
 }
