@@ -992,6 +992,6 @@ onMounted(() => {
 }
 
 .teacher-bg {
-    background-color: #fff7d6 !important;
+    background-color: #ffffff !important;
 }
 </style>
