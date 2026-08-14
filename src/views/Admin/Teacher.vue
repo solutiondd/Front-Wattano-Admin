@@ -233,7 +233,7 @@ const fetchTeachers = async () => {
                 note: teacher.note || '-',
                 department: teacher.department || '-',
                 position: teacher.position || '-',
-                email: teacher.userid + '@ckk.ac.th',
+                email: teacher.userid + '@wattano.ac.th',
                 phone: teacher.phone || '-',
                 picture: teacher.picture ? imageBaseUrl + teacher.picture : '',
                 has_password: teacher.has_password

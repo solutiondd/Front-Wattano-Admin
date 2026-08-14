@@ -21,7 +21,7 @@
         <div class="p-4 border-b overflow-hidden bg-gradient-to-r from-primary/5 to-secondary/5">
             <div class="flex items-center gap-2">
                 <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
-                    <img src="/src/assets/Seal_of_Wattanothaipayap_School.svg" alt="CKK Logo"
+                    <img src="/src/assets/Seal_of_Wattanothaipayap_School.svg" alt="Wattano Logo"
                         class="w-full h-full object-contain" />
                 </div>
                 <div v-show="isExpanded" class="transition-opacity duration-300">
