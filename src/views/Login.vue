@@ -5,7 +5,7 @@
                 <div class="card-body p-4 sm:p-6">
                     <div class="flex flex-col items-center mb-4 animate-logo">
                         <img :src="logoUrl" alt="Chakkam Khanathon School Logo" class="school-logo mb-2" />
-                        <h2 class="school-title text-blue-900 font-bold text-xl sm:text-2xl text-center drop-shadow">
+                        <h2 class="school-title text-blue-300 font-bold text-xl sm:text-2xl text-center drop-shadow">
                             โรงเรียนวัฒโนทัยพายัพ
                         </h2>
                         <div class="text-gray-500 font-medium text-base sm:text-lg text-center drop-shadow mb-1">
@@ -265,7 +265,7 @@ async function onSubmit() {
 
 <style scoped>
 .login-bg {
-    background: linear-gradient(135deg, #1e3a8a 58%, #ffffff 100%);
+    background: linear-gradient(135deg, #93c5fd 58%, #ffffff 100%);
 }
 
 .school-logo {
@@ -292,22 +292,22 @@ async function onSubmit() {
 
 .school-title {
     /* color: #ffd600; */
-    text-shadow: 0 1px 0 #ffffff, 0 2px 8px #1e3a8a22;
+    text-shadow: 0 1px 0 #777777, 0 2px 8px #93c5fd22;
     letter-spacing: 1px;
 }
 
 .card {
-    border: 2px solid #1e3a8a;
+    border: 2px solid #93c5fd;
     border-radius: 1.5rem;
     background: rgba(255, 255, 255, 0.95);
 }
 
 .card-title {
-    color: #1e3a8a;
+    color: #93c5fd;
 }
 
 .btn-primary.login-btn {
-    background: linear-gradient(90deg, #1e3a8a 58%, #93c5fd 100%);
+    background: linear-gradient(90deg, #93c5fd 58%, #ffff 100%);
     color: #fff;
     border: none;
     transition: transform 0.18s cubic-bezier(.68, -0.55, .27, 1.55), box-shadow 0.18s;
@@ -316,13 +316,13 @@ async function onSubmit() {
 
 .btn-primary.login-btn:hover:not(:disabled) {
     transform: scale(1.06);
-    box-shadow: 0 4px 16px #4467ff44;
-    background: linear-gradient(90deg, #1e3a8a 58%, #93c5fd 100%);
+    box-shadow: 0 4px 16px #93c5fd44;
+    background: linear-gradient(90deg, #93c5fd 58%, #ffff 100%);
 }
 
 .input,
 .input-bordered {
-    border: 1.5px solid #1e3a8a;
+    border: 1.5px solid #449bff44;
     background: #fff;
 }
 

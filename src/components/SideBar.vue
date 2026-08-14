@@ -10,7 +10,7 @@
     ]">
 
         <button @click="toggleSidebar"
-            class="absolute -right-3 top-6 bg-blue-500 text-white rounded-full p-1.5 shadow-lg hover:scale-110 transition-transform z-10 max-[944px]:hidden">
+            class="absolute -right-3 top-6 bg-blue-300 text-white rounded-full p-1.5 shadow-lg hover:scale-110 transition-transform z-10 max-[944px]:hidden">
             <svg xmlns="http://www.w3.org/2000/svg"
                 :class="['h-4 w-4 transition-transform', isExpanded ? '' : 'rotate-180']" fill="none"
                 viewBox="0 0 24 24" stroke="currentColor">
@@ -25,7 +25,7 @@
                         class="w-full h-full object-contain" />
                 </div>
                 <div v-show="isExpanded" class="transition-opacity duration-300">
-                    <h2 class="text-md font-bold text-primary whitespace-nowrap">โรงเรียนวัฒโนทัยพายัพ</h2>
+                    <h2 class="text-md font-bold text-blue-300 whitespace-nowrap">โรงเรียนวัฒโนทัยพายัพ</h2>
                     <p class="text-sm text-gray-500 font-medium whitespace-nowrap">จังหวัดเชียงใหม่</p>
                 </div>
             </div>
@@ -36,7 +36,7 @@
                 <li>
                     <router-link to="/home/dashboard"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors relative group"
-                        :class="{ 'bg-primary text-primary-content': isActive('/home/dashboard') }">
+                        :class="{ 'bg-blue-300 text-black': isActive('/home/dashboard') }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -54,7 +54,7 @@
                 <li>
                     <div @click="togglePersonnel"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors cursor-pointer relative group"
-                        :class="{ 'bg-primary text-primary-content': isPersonnelActive }">
+                        :class="{ 'bg-blue-300 text-black': isPersonnelActive }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -105,7 +105,7 @@
                 <li v-if="auth.user?.role !== 'teacher' && auth.user?.role !== 'discipline'">
                     <div @click="toggleStructure"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors cursor-pointer relative group"
-                        :class="{ 'bg-primary text-primary-content': isStructureActive }">
+                        :class="{ 'bg-blue-300 text-black': isStructureActive }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -205,7 +205,7 @@
                 <li v-if="auth.user?.role !== 'viewer'">
                     <div @click="toggleBehaviorMenu"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors cursor-pointer relative group"
-                        :class="{ 'bg-primary text-primary-content': isBehaviorMenuActive }">
+                        :class="{ 'bg-blue-300 text-black': isBehaviorMenuActive }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -292,7 +292,7 @@
                 <li v-if="auth.user?.role !== 'teacher' && auth.user?.role !== 'discipline'">
                     <div @click="toggleEquipment"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors cursor-pointer relative group"
-                        :class="{ 'bg-primary text-primary-content': isEquipmentActive }">
+                        :class="{ 'bg-blue-300 text-black': isEquipmentActive }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -343,7 +343,7 @@
                 <li>
                     <div @click="toggleReport"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors cursor-pointer relative group"
-                        :class="{ 'bg-primary text-primary-content': isReportActive }">
+                        :class="{ 'bg-blue-300 text-black': isReportActive }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -478,7 +478,7 @@
                 <li v-if="auth.user?.role == 'super admin'">
                     <router-link to="/home/account"
                         class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-base-200 transition-colors relative group"
-                        :class="{ 'bg-primary text-primary-content': isActive('/home/account') }">
+                        :class="{ 'bg-blue-300 text-black': isActive('/home/account') }">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

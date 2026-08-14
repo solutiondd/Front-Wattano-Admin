@@ -26,6 +26,6 @@ const handleToggleMobileMenu = () => {
 
 <style scoped>
 .bg{
-    background: linear-gradient(135deg, #1e3a8a 58%, #ffffff 100%);
+    background: linear-gradient(135deg, #93c5fd 58%, #ffffff 100%);
 }
 </style>
