@@ -434,7 +434,7 @@ async function handleImport() {
                 formData = {
                     ...oldData,
                     userid: cleanedStudent.userid,
-                    no_use_face: true
+                    no_use_face: true,
                 };
 
                 delete formData.picture;
