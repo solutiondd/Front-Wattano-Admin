@@ -80,12 +80,12 @@
                                     <td class="text-center">{{ idx + 1 }}</td>
                                     <td>{{ model.device.location }}</td>
                                     <td class="text-center">
-                                        <div class="flex items-center justify-center gap-2">
+                                        <div class="tooltip tooltip-top"
+                                            :data-tip="`${model.device.location} - ${statusLabel(model.status)}${model.result_msg ? ' (' + model.result_msg + ')' : ''}`">
                                             <div :class="[
-                                                'w-3 h-3 rounded-full',
+                                                'w-3 h-3 rounded-full cursor-help transition-transform hover:scale-125',
                                                 statusColorClass(model.status)
-                                            ]"></div>
-                                            <span class="text-xs">{{ statusLabel(model.status) }}</span>
+                                            ]" :aria-label="statusLabel(model.status)" role="img"></div>
                                         </div>
                                     </td>
                                     <td>
@@ -184,15 +184,19 @@ const handleUpdated = () => {
 };
 
 const statusLabel = (s) => {
+    if (s === 0) return 'กำลังเชื่อมโยงอุปกรณ์';
     if (s === 2) return 'สำเร็จ';
-    if (s === 1) return 'รอตรวจสอบ';
-    return 'ไม่สำเร็จ';
+    if (s === 4) return 'เชื่อมโยงไม่สำเร็จ';
+    if (s === 5) return 'กำลังลบเชื่อมโยงอุปกรณ์';
+    return 'ไม่ทราบสถานะ';
 };
 
 const statusColorClass = (s) => {
+    if (s === 0) return 'bg-info';
     if (s === 2) return 'bg-success';
-    if (s === 1) return 'bg-warning';
-    return 'bg-error';
+    if (s === 4) return 'bg-error';
+    if (s === 5) return 'bg-warning';
+    return 'bg-base-300';
 };
 </script>
 
