@@ -42,6 +42,10 @@
                         <th>รายการ</th>
                         <th>หัก</th>
                         <th>เพิ่ม</th>
+                        <th class="date-column cursor-pointer hover:bg-gray-200 transition-colors" @click="toggleSort" title="คลิกเพื่อสลับการเรียงลำดับ">
+                            วันที่
+                            <span class="ml-1">{{ sortOrder === 'desc' ? '▼' : '▲' }}</span>
+                        </th>
                         <th></th>
                     </tr>
                 </thead>
@@ -55,6 +59,7 @@
                         <td v-if="item.behavior_type === 'บำเพ็ญประโยชน์'" :class="'score-positive'">{{ item.score }}
                         </td>
                         <td v-else></td>
+                        <td class="date-column text-gray-600">{{ formatDate(item.created_at) }}</td>
                         <td class="">
                             <div class="flex items-center justify-center gap-2">
                                 <button class="text-blue-600 hover:text-blue-700 transition-colors"
@@ -122,6 +127,7 @@ const selectedDetail = ref({})
 const currentPage = ref(1)
 const itemsPerPage = 3
 const teacherMaxPositiveScore = 10
+const sortOrder = ref('desc') // 'desc' = ล่าสุดขึ้นก่อน, 'asc' = เก่าสุดขึ้นก่อน
 
 const teacherIdFromToken = computed(() => {
     const token = auth.token || localStorage.getItem('token') || ''
@@ -164,11 +170,20 @@ const teacherRemainingScore = computed(() => {
     return Math.max(teacherMaxPositiveScore - teacherGivenScore.value, 0)
 })
 
-const totalPages = computed(() => Math.ceil(conductList.value.length / itemsPerPage))
+const totalPages = computed(() => Math.ceil(sortedList.value.length / itemsPerPage))
+
+const sortedList = computed(() => {
+    const sorted = [...conductList.value].sort((a, b) => {
+        const dateA = new Date(a.created_at || 0)
+        const dateB = new Date(b.created_at || 0)
+        return sortOrder.value === 'desc' ? dateB - dateA : dateA - dateB
+    })
+    return sorted
+})
 
 const paginatedList = computed(() => {
     const start = (currentPage.value - 1) * itemsPerPage
-    return conductList.value.slice(start, start + itemsPerPage)
+    return sortedList.value.slice(start, start + itemsPerPage)
 })
 
 const displayedPages = computed(() => {
@@ -200,8 +215,19 @@ const props = defineProps({
 const emit = defineEmits(['conduct-updated'])
 
 function formatDate(dateStr) {
+    if (!dateStr) return '-'
     const d = new Date(dateStr)
-    return d.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
+    const day = d.getDate()
+    const month = months[d.getMonth()]
+    const thaiYear = d.getFullYear() + 543
+    const yearShort = String(thaiYear).slice(-2)
+    return `${day} ${month} ${yearShort}`
+}
+
+function toggleSort() {
+    sortOrder.value = sortOrder.value === 'desc' ? 'asc' : 'desc'
+    currentPage.value = 1
 }
 
 function viewDetail(item) {
@@ -291,6 +317,12 @@ watch(() => props.refreshKey, () => {
 
 .conduct-table tr:hover {
     background: #f9fafb;
+}
+
+@media (max-width: 460px) {
+    .date-column {
+        display: none;
+    }
 }
 
 .score-badge {

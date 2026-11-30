@@ -90,19 +90,20 @@
             <span>{{ error }}</span>
         </div>
 
-        <SummaryTable :students="students" :loading="loadingStudents" :total-days="totalDays" :term="selectedTerm"
+        <SummaryTable :students="students" :loading="loadingStudents" :total-days="totalDays" :term="selectedTerm" :summary-end-date="summaryEndDate"
             :holidays="holidays" :page-size="pageSize" :filters="filters" />
     </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import SummaryTable from '../../../components/Report/SummaryTable.vue'
 import { StudentService } from '../../../api/student.js'
 import { ClassRoomService } from '../../../api/class-room.js'
 import { AcademicCalendarService } from '../../../api/academiccalendar.js'
 import HolidaysAPI from '../../../api/holidays.js'
 import { mapGradeDisplay, toVisibleSortedGrades } from '../../../utils/gradeSystem'
+import { getSchoolDatesBetween, getSummaryEndDate, normalizeDateKey } from '../../../utils/schoolDates'
 
 const studentService = new StudentService()
 const classRoomService = new ClassRoomService()
@@ -144,37 +145,25 @@ const selectedTerm = computed(() => terms.value[selectedTermIndex.value] || null
 
 const holidays = ref([])
 
-function isWeekend(date) {
-    const day = date.getDay()
-    return day === 0 || day === 6
+const currentDate = ref(new Date())
+let dateTimer
+function scheduleDateUpdate() {
+    const now = new Date()
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    dateTimer = setTimeout(() => {
+        currentDate.value = new Date()
+        scheduleDateUpdate()
+    }, nextDay.getTime() - now.getTime())
 }
+onMounted(scheduleDateUpdate)
+onUnmounted(() => clearTimeout(dateTimer))
 
-function countWeekdaysBetween(startStr, endStr) {
-    if (!startStr || !endStr) return 0
-    const start = new Date(startStr)
-    const end = new Date(endStr)
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0
-    let count = 0
-    const cursor = new Date(start)
-    while (cursor <= end) {
-        if (!isWeekend(cursor)) count++
-        cursor.setDate(cursor.getDate() + 1)
-    }
-    return count
-}
-
-function countWeekdayHolidays(holidayList) {
-    return (holidayList || []).filter((h) => {
-        const d = new Date(h.date || h.start_date)
-        return !Number.isNaN(d.getTime()) && !isWeekend(d)
-    }).length
-}
+const summaryEndDate = computed(() => getSummaryEndDate(selectedTerm.value?.end_date, currentDate.value))
 
 const totalDays = computed(() => {
     if (!selectedTerm.value) return 0
-    const weekdayCount = countWeekdaysBetween(selectedTerm.value.start_date, selectedTerm.value.end_date)
-    const holidayCount = countWeekdayHolidays(holidays.value)
-    return Math.max(0, weekdayCount - holidayCount)
+    const holidayDates = new Set(holidays.value.map((holiday) => normalizeDateKey(holiday.date || holiday.start_date)).filter(Boolean))
+    return getSchoolDatesBetween(selectedTerm.value.start_date, summaryEndDate.value, holidayDates).length
 })
 
 async function fetchClassrooms() {

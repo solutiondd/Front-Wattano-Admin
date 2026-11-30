@@ -1,8 +1,8 @@
 <template>
-    <div class="space-y-4">
+    <div class="space-y-4" @click="closeHelpOnOutside" @keydown.esc="activeHelp = ''">
         <div class="flex justify-end">
             <button class="btn btn-sm btn-success text-white"
-                :disabled="loadingExport || loading || isBatchLoading || !students.length" @click="exportToExcel">
+                :disabled="loadingExport || loading || isBatchLoading || statsError || !students.length" @click="exportToExcel">
                 <span v-if="loadingExport" class="loading loading-spinner loading-xs mr-2"></span>
                 <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
@@ -12,6 +12,8 @@
             </button>
         </div>
 
+        <div v-if="statsError" class="alert alert-error">{{ statsError }}</div>
+
         <!-- Desktop Table (md ขึ้นไป) -->
         <div class="hidden md:block bg-base-100 rounded-lg shadow-lg overflow-x-auto">
             <table class="table table-zebra w-full">
@@ -20,7 +22,13 @@
                         <th class="text-center">ลำดับ</th>
                         <th class="text-center">รหัส</th>
                         <th>ชื่อ</th>
-                        <th class="text-center">วันทั้งหมด</th>
+                        <th class="text-center day-help-cell p-0" :class="{ 'day-help-cell-active': activeHelp === 'header' }">
+                            <button type="button" class="day-help w-full px-4 py-3" aria-describedby="total-days-header-tip"
+                                :class="{ 'day-help-open': activeHelp === 'header' }" @click="toggleHelp('header')">
+                                วันทั้งหมด
+                                <span id="total-days-header-tip" role="tooltip" class="day-help-text day-help-text-bottom">{{ totalDaysHelp }}</span>
+                            </button>
+                        </th>
                         <th class="text-center">มา</th>
                         <th class="text-center">สาย</th>
                         <th class="text-center">ลา</th>
@@ -68,7 +76,14 @@
                             <td class="text-center">{{ (page - 1) * limit + index + 1 }}</td>
                             <td class="text-center">{{ student.userid }}</td>
                             <td>{{ student.name }}</td>
-                            <td class="text-center">{{ totalDays }}</td>
+                            <td class="text-center day-help-cell p-0" :class="{ 'day-help-cell-active': activeHelp === `row-${index}` }">
+                                <button type="button" class="day-help w-full px-4 py-3"
+                                    :aria-describedby="`total-days-tip-${index}`" :aria-label="`วันทั้งหมด ${totalDays} วัน`"
+                                    :class="{ 'day-help-open': activeHelp === `row-${index}` }" @click="toggleHelp(`row-${index}`)">
+                                    {{ totalDays }}
+                                    <span :id="`total-days-tip-${index}`" role="tooltip" class="day-help-text">{{ totalDaysHelp }}</span>
+                                </button>
+                            </td>
                             <template v-if="rowStats[student.userid]?.loading">
                                 <td colspan="5" class="text-center">
                                     <div class="h-5 bg-gray-200 rounded w-full mx-auto skeleton-pulse"></div>
@@ -162,7 +177,14 @@
 
                         <div class="space-y-1 pt-1">
                             <div class="flex justify-between text-xs text-base-content/70">
-                                <span>วันทั้งหมด: <b class="text-base-content">{{ totalDays }}</b> วัน</span>
+                                <button type="button" class="day-help day-help-mobile text-left"
+                                    :aria-describedby="`total-days-mobile-tip-${index}`"
+                                    :class="{ 'day-help-open': activeHelp === `mobile-${index}` }" @click="toggleHelp(`mobile-${index}`)">
+                                    วันทั้งหมด: <b class="text-base-content">{{ totalDays }}</b> วัน
+                                    <span aria-hidden="true"
+                                        class="inline-flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px] font-bold text-primary">i</span>
+                                    <span :id="`total-days-mobile-tip-${index}`" role="tooltip" class="day-help-text day-help-text-bottom">{{ totalDaysHelp }}</span>
+                                </button>
                                 <span class="text-emerald-600 font-semibold">
                                     มาเรียน {{ getAttendancePercent(student.userid) }}%
                                 </span>
@@ -211,12 +233,14 @@ import { saveAs } from 'file-saver'
 import reportApi from '../../api/report.js'
 import { LeaveService } from '../../api/leave.js'
 import { ActivityService } from '../../api/activity.js'
+import { countAbsentDates, getSchoolDatesBetween, normalizeDateKey } from '../../utils/schoolDates'
 
 const props = defineProps({
     students: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     totalDays: { type: Number, default: 0 },
     term: { type: Object, default: null },
+    summaryEndDate: { type: String, default: '' },
     holidays: { type: Array, default: () => [] },
     pageSize: { type: Number, default: 10 },
     filters: { type: Object, default: () => ({}) },
@@ -224,6 +248,16 @@ const props = defineProps({
 
 const leaveService = new LeaveService()
 const activityService = new ActivityService()
+const totalDaysHelp = 'จำนวนวันเรียนนับจากวันเริ่มต้นเปิดเทอมถึงเมื่อวาน หรือวันสิ้นสุดเทอมหากเทอมจบแล้ว โดยไม่นับวันหยุด'
+const activeHelp = ref('')
+
+function toggleHelp(key) {
+    activeHelp.value = activeHelp.value === key ? '' : key
+}
+
+function closeHelpOnOutside(event) {
+    if (!event.target.closest('.day-help')) activeHelp.value = ''
+}
 
 const loadingExport = ref(false)
 const isBatchLoading = ref(false)
@@ -259,47 +293,14 @@ function goToPage(p) {
 }
 
 const rowStats = ref({})
+const statsError = ref('')
+let statsRequestId = 0
 
 function extractRows(response) {
     if (Array.isArray(response)) return response
     if (Array.isArray(response?.data)) return response.data
     if (Array.isArray(response?.results)) return response.results
     return []
-}
-
-function normalizeDateKey(value) {
-    return String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || ''
-}
-
-function isWeekdayDate(dateKey) {
-    const [year, month, day] = dateKey.split('-').map(Number)
-    const date = new Date(Date.UTC(year, month - 1, day))
-    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-        return false
-    }
-    const dayOfWeek = date.getUTCDay()
-    return dayOfWeek !== 0 && dayOfWeek !== 6
-}
-
-function isSchoolDate(dateKey, holidayDateSet) {
-    return Boolean(dateKey) && isWeekdayDate(dateKey) && !holidayDateSet.has(dateKey)
-}
-
-function getSchoolDatesBetween(startValue, endValue, holidayDateSet) {
-    const startKey = normalizeDateKey(startValue)
-    const endKey = normalizeDateKey(endValue || startValue)
-    if (!startKey || !endKey) return []
-
-    const start = new Date(`${startKey}T00:00:00.000Z`)
-    const end = new Date(`${endKey}T00:00:00.000Z`)
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) return []
-
-    const dates = []
-    for (let timestamp = start.getTime(); timestamp <= end.getTime(); timestamp += 86400000) {
-        const dateKey = new Date(timestamp).toISOString().slice(0, 10)
-        if (isSchoolDate(dateKey, holidayDateSet)) dates.push(dateKey)
-    }
-    return dates
 }
 
 function isFullDayLeave(item) {
@@ -337,17 +338,30 @@ async function fetchAllLate(params) {
 }
 
 async function loadBatchStats() {
-    if (!props.term?.start_date || !props.term?.end_date || !props.students.length) {
+    const requestId = ++statsRequestId
+    statsError.value = ''
+    rowStats.value = {}
+    if (!props.term?.start_date || !props.summaryEndDate || !props.students.length) {
+        isBatchLoading.value = false
         return
     }
 
     isBatchLoading.value = true
     try {
+        const startDate = normalizeDateKey(props.term.start_date)
+        const endDate = props.summaryEndDate
+        if (endDate < startDate) {
+            rowStats.value = Object.fromEntries(props.students.map((student) => [
+                String(student.userid || '').trim(),
+                { present: 0, late: 0, leave: 0, activity: 0, absent: 0, loading: false },
+            ]))
+            return
+        }
         const search = String(props.filters?.search || '').trim()
         const isNumeric = /^\d+$/.test(search)
         const baseParams = {
-            start: props.term.start_date,
-            end: props.term.end_date,
+            start: startDate,
+            end: endDate,
             role: 'student',
             grade: props.filters?.grade || '',
             classroom: props.filters?.classroom || '',
@@ -356,8 +370,8 @@ async function loadBatchStats() {
         }
 
         const leaveFilters = {
-            start_date: props.term.start_date,
-            end_date: props.term.end_date,
+            start_date: startDate,
+            end_date: endDate,
             status: 'approved',
             role: 'student',
         }
@@ -377,25 +391,20 @@ async function loadBatchStats() {
             activityFilters.userid = search
         }
 
-        const [attSettled, lateSettled, leaveSettled, actSettled] = await Promise.allSettled([
+        const [attRows, lateRows, leaveResponse, actResponse] = await Promise.all([
             fetchAllAttendance(baseParams),
             fetchAllLate(baseParams),
             leaveService.getLeaveRequests(leaveFilters),
-            activityService.getActivities(props.term.start_date, props.term.end_date, activityFilters),
+            activityService.getActivities(startDate, endDate, activityFilters),
         ])
+        if (requestId !== statsRequestId) return
 
-        if (attSettled.status === 'rejected') console.error('Batch attendance error:', attSettled.reason)
-        if (lateSettled.status === 'rejected') console.error('Batch late error:', lateSettled.reason)
-        if (leaveSettled.status === 'rejected') console.error('Batch leave error:', leaveSettled.reason)
-        if (actSettled.status === 'rejected') console.error('Batch activity error:', actSettled.reason)
-
-        const attRows = attSettled.status === 'fulfilled' ? attSettled.value : []
-        const lateRows = lateSettled.status === 'fulfilled' ? lateSettled.value : []
-        const leaveRows = leaveSettled.status === 'fulfilled' ? extractRows(leaveSettled.value) : []
-        const actRows = actSettled.status === 'fulfilled' ? extractRows(actSettled.value) : []
+        const leaveRows = extractRows(leaveResponse)
+        const actRows = extractRows(actResponse)
         const holidayDateSet = new Set(
             props.holidays.map((holiday) => normalizeDateKey(holiday.date || holiday.start_date)).filter(Boolean)
         )
+        const schoolDates = new Set(getSchoolDatesBetween(startDate, endDate, holidayDateSet))
 
         const lateMap = new Map()
         for (const item of lateRows) {
@@ -403,7 +412,7 @@ async function loadBatchStats() {
             if (uid) {
                 const lateDates = (Array.isArray(item.late_dates) ? item.late_dates : [])
                     .map((late) => normalizeDateKey(late.date))
-                    .filter((date) => isSchoolDate(date, holidayDateSet))
+                    .filter((date) => schoolDates.has(date))
                 lateMap.set(uid, new Set(lateDates))
             }
         }
@@ -415,8 +424,8 @@ async function loadBatchStats() {
                 const lateDates = lateMap.get(uid) || new Set()
                 const attendanceDates = (Array.isArray(item.attendances) ? item.attendances : [])
                     .map((attendance) => normalizeDateKey(attendance.date))
-                    .filter((date) => isSchoolDate(date, holidayDateSet) && !lateDates.has(date))
-                attMap.set(uid, new Set(attendanceDates).size)
+                    .filter((date) => schoolDates.has(date) && !lateDates.has(date))
+                attMap.set(uid, new Set(attendanceDates))
             }
         }
 
@@ -425,8 +434,8 @@ async function loadBatchStats() {
             const uid = String(item.user_id?.userid || item.user_id || '').trim()
             if (uid && isFullDayLeave(item)) {
                 const leaveDates = leaveMap.get(uid) || new Set()
-                for (const date of getSchoolDatesBetween(item.start_date, item.end_date, holidayDateSet)) {
-                    leaveDates.add(date)
+                for (const date of getSchoolDatesBetween(item.start_date, item.end_date || item.start_date, holidayDateSet)) {
+                    if (schoolDates.has(date)) leaveDates.add(date)
                 }
                 leaveMap.set(uid, leaveDates)
             }
@@ -442,7 +451,7 @@ async function loadBatchStats() {
                     item.activity_date_end || item.activity_date_start || item.activity_date || item.date,
                     holidayDateSet
                 )) {
-                    activityDates.add(date)
+                    if (schoolDates.has(date)) activityDates.add(date)
                 }
                 actMap.set(uid, activityDates)
             }
@@ -451,11 +460,15 @@ async function loadBatchStats() {
         const newStats = {}
         for (const student of props.students) {
             const uid = String(student.userid || '').trim()
-            const present = attMap.get(uid) || 0
-            const late = lateMap.get(uid)?.size || 0
-            const leave = leaveMap.get(uid)?.size || 0
-            const activity = actMap.get(uid)?.size || 0
-            const absent = Math.max(0, props.totalDays - present - late - leave - activity)
+            const presentDates = attMap.get(uid) || new Set()
+            const lateDates = lateMap.get(uid) || new Set()
+            const leaveDates = leaveMap.get(uid) || new Set()
+            const activityDates = actMap.get(uid) || new Set()
+            const present = presentDates.size
+            const late = lateDates.size
+            const leave = leaveDates.size
+            const activity = activityDates.size
+            const absent = countAbsentDates(schoolDates, presentDates, lateDates, leaveDates, activityDates)
 
             newStats[uid] = {
                 present,
@@ -469,9 +482,12 @@ async function loadBatchStats() {
 
         rowStats.value = newStats
     } catch (e) {
-        console.error('Error in loadBatchStats:', e)
+        if (requestId === statsRequestId) {
+            console.error('Error in loadBatchStats:', e)
+            statsError.value = 'เกิดข้อผิดพลาดในการดึงข้อมูลสรุปการเข้าเรียน'
+        }
     } finally {
-        isBatchLoading.value = false
+        if (requestId === statsRequestId) isBatchLoading.value = false
     }
 }
 
@@ -483,7 +499,7 @@ function getAttendancePercent(userid) {
 }
 
 async function exportToExcel() {
-    if (loadingExport.value || !props.students.length || isBatchLoading.value) return
+    if (loadingExport.value || !props.students.length || isBatchLoading.value || statsError.value) return
     loadingExport.value = true
     try {
         const workbook = new ExcelJS.Workbook()
@@ -492,7 +508,7 @@ async function exportToExcel() {
         const termTitle = props.term?.term
             ? `${props.term.term} (${props.term.start_date} ถึง ${props.term.end_date})`
             : ''
-        worksheet.addRow([`รายงานสรุปข้อมูลการเข้าเรียน ${termTitle}`])
+        worksheet.addRow([`รายงานสรุปข้อมูลการเข้าเรียน ${termTitle} (ข้อมูลถึง ${props.summaryEndDate})`])
         worksheet.mergeCells('A1:I1')
         const titleCell = worksheet.getCell('A1')
         titleCell.alignment = { horizontal: 'center', vertical: 'middle' }
@@ -552,7 +568,7 @@ async function exportToExcel() {
     }
 }
 
-watch([() => props.students, () => props.term, () => props.totalDays, () => props.holidays], () => {
+watch([() => props.students, () => props.term, () => props.summaryEndDate, () => props.holidays], () => {
     loadBatchStats()
 }, { immediate: true, deep: true })
 
@@ -566,6 +582,65 @@ watch(() => props.pageSize, () => {
 </script>
 
 <style scoped>
+.day-help-cell:hover,
+.day-help-cell:focus-within,
+.day-help-cell-active {
+    position: relative;
+    z-index: 20;
+}
+
+.day-help {
+    position: relative;
+    cursor: help;
+}
+
+.day-help:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.day-help-text {
+    visibility: hidden;
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    z-index: 20;
+    width: 16rem;
+    max-width: calc(100vw - 2rem);
+    transform: translateX(-50%);
+    border-radius: 0.375rem;
+    background: #1f2937;
+    padding: 0.5rem;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: normal;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+    pointer-events: none;
+}
+
+.day-help-text-bottom {
+    top: calc(100% + 4px);
+    bottom: auto;
+}
+
+.day-help-mobile .day-help-text {
+    left: 0;
+    transform: none;
+}
+
+.day-help:focus-visible .day-help-text,
+.day-help-open .day-help-text {
+    visibility: visible;
+}
+
+@media (hover: hover) {
+    .day-help:hover .day-help-text {
+        visibility: visible;
+    }
+}
+
 .skeleton-pulse {
     animation: pulse 1.5s infinite ease-in-out;
     background-image: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
