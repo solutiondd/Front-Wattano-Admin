@@ -23,6 +23,7 @@
     "face-api.js": "^0.22.2",
     "file-saver": "^2.0.5",
     "flatpickr": "^4.6.13",
+    "jszip": "^3.10.2",
     "jwt-decode": "^4.0.0",
     "lodash": "^4.17.21",
     "lottie-web": "^5.13.0",

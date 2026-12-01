@@ -14,6 +14,34 @@
                     </svg>
                     นำเข้า Excel
                 </button>
+              <button
+    class="btn btn-info btn-sm"
+    @click="openPhotoImportModal"
+    :disabled="photoImportLoading"
+>
+    <span
+        v-if="photoImportLoading"
+        class="loading loading-spinner loading-sm"
+    ></span>
+
+    <svg
+        v-else
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-5 w-5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+    >
+        <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 16l4-4 4 4 4-4 4 4M4 8h16M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"
+        />
+    </svg>
+
+    อัปเดตรูปจาก ZIP
+</button>
                 <button class="btn btn-primary btn-sm" @click="openCreateModal">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
@@ -120,6 +148,10 @@
             @reset="openRePasswordModal" @detail="openDetailModal" @refresh="fetchStudents" />
         <CreateModal ref="createModalRef" :classrooms="classrooms" @success="handleCreateSuccess" />
         <ImportExcalModal ref="importModalRef" @success="handleImportSuccess" />
+        <ImportPhotoZipModal
+    ref="photoImportModalRef"
+    @success="fetchStudents"
+/>
         <UpdateModal ref="updateModalRef" :classrooms="classrooms" @success="handleUpdateSuccess" />
         <DeleteModal ref="deleteModalRef" @success="handleDeleteSuccess" />
         <RePasswordModal ref="rePasswordModalRef" @success="fetchStudents" />
@@ -163,6 +195,7 @@ import DeleteModal from '../../components/ListStudent/Delete.vue'
 import RePasswordModal from '../../components/ListStudent/RePassword.vue'
 import DeleteAllModal from '../../components/ListStudent/DeleteAll.vue'
 import DetailModal from '../../components/ListStudent/Detail.vue'
+import ImportPhotoZipModal from '../../components/ListStudent/ImportPhotoZip.vue'
 import { StudentService } from '../../api/student'
 import { ClassRoomService } from '../../api/class-room'
 import { useAuthStore } from '../../stores/auth'
@@ -178,6 +211,34 @@ const students = ref([])
 const classrooms = ref([])
 const createModalRef = ref(null)
 const importModalRef = ref(null)
+const photoImportModalRef = ref(null)
+const photoImportLoading = ref(false)
+
+const openPhotoImportModal = async () => {
+    try {
+        photoImportLoading.value = true
+
+        // ใช้รายชื่อนักเรียนที่ผ่านการกรองจากหน้าปัจจุบัน
+        if (!students.value.length) {
+            const { default: Swal } = await import('sweetalert2')
+
+            await Swal.fire({
+                icon: 'warning',
+                title: 'ไม่พบข้อมูลนักเรียน',
+                text: 'กรุณาเลือกห้องเรียนหรือค้นหานักเรียนก่อน'
+            })
+
+            return
+        }
+
+        photoImportModalRef.value?.openModal(students.value)
+
+    } catch (error) {
+        console.error('Open photo import error:', error)
+    } finally {
+        photoImportLoading.value = false
+    }
+}
 const openImportModal = () => {
     importModalRef.value?.openModal()
 }
