@@ -434,7 +434,7 @@ async function handleImport() {
                 formData = {
                     ...oldData,
                     userid: cleanedStudent.userid,
-                    no_use_face: true,
+                    no_use_face: false,
                 };
 
                 delete formData.picture;
@@ -489,7 +489,7 @@ async function handleImport() {
                     guardian_phone: cleanedStudent.guardian_phone,
                     rfid: cleanedStudent.rfid,
                     picture: resolvedImageFile || null,
-                    no_use_face: true
+                    no_use_face: false
                 };
                 try {
                     const response = await studentService.createStudent(formData);
